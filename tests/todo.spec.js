@@ -109,3 +109,76 @@ test('clear completed preserves active tasks across reload', async ({ page }) =>
   await expect(survivor).not.toBeChecked();
   await expect(clear).toBeDisabled();
 });
+
+async function loadLedger(page, tasks) {
+  await page.goto('/');
+  await page.evaluate(tasks => localStorage.setItem('task-ledger.v1', JSON.stringify(tasks)), tasks);
+  await page.reload();
+}
+
+test('a legacy task can set, edit and clear its due date across reloads', async ({ page }) => {
+  const legacy = { text: 'Renew card', done: false };
+  await loadLedger(page, [legacy]);
+  const date = page.getByLabel('Due date for Renew card', { exact: true });
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('task-ledger.v1')));
+  await expect(date).toHaveValue('');
+  for (const dueDate of ['2027-01-01', '2027-02-28']) {
+    await date.fill(dueDate);
+    await page.reload();
+    await expect(date).toHaveValue(dueDate);
+    expect(await saved()).toEqual([{ ...legacy, dueDate }]);
+  }
+  await page.getByRole('button', { name: 'Clear date for Renew card' }).press('Enter');
+  await expect(date).toBeFocused();
+  await page.reload();
+  await expect(date).toHaveValue('');
+  expect(await saved()).toEqual([legacy]);
+});
+
+test.describe('local due dates', () => {
+  test.use({ timezoneId: 'America/Los_Angeles' });
+
+  test('overdue follows local midnight, completion and reopening without moving focus', async ({ page }) => {
+    const oneSecondBeforeLosAngelesMidnight = new Date('2026-07-10T06:59:59Z');
+    await page.clock.install({ time: new Date('2026-07-10T06:58:00Z') });
+    await page.clock.pauseAt(oneSecondBeforeLosAngelesMidnight);
+    await loadLedger(page, [
+      { text: 'Yesterday', done: false, dueDate: '2026-07-08' },
+      { text: 'Today', done: false, dueDate: '2026-07-09' },
+      { text: 'Tomorrow', done: false, dueDate: '2026-07-10' },
+      { text: 'Undated', done: false },
+      { text: 'Finished', done: true, dueDate: '2026-07-08' }
+    ]);
+    const badge = name => page.getByRole('listitem').filter({
+      has: page.getByRole('checkbox', { name, exact: true })
+    }).getByText('Overdue', { exact: true });
+    await expect(badge('Yesterday')).toBeVisible();
+    for (const name of ['Today', 'Tomorrow', 'Undated', 'Finished']) await expect(badge(name)).toBeHidden();
+
+    const checkbox = page.getByRole('checkbox', { name: 'Yesterday' });
+    const date = page.getByLabel('Due date for Yesterday');
+    await checkbox.check();
+    await page.reload();
+    await expect(date).toBeDisabled();
+    await expect(date).toHaveValue('2026-07-08');
+    await expect(page.getByRole('button', { name: 'Clear date for Yesterday' })).toHaveCount(0);
+    await expect(badge('Yesterday')).toBeHidden();
+    await checkbox.uncheck();
+    await expect(date).toBeEnabled();
+    await expect(date).toHaveValue('2026-07-08');
+    await expect(badge('Yesterday')).toBeVisible();
+
+    const today = page.getByLabel('Due date for Today');
+    await today.focus();
+    await page.clock.runFor(1000);
+    await expect(badge('Today')).toBeVisible();
+    await expect(badge('Tomorrow')).toBeHidden();
+    await expect(today).toBeFocused();
+
+    await page.getByRole('button', { name: 'Clear date for Today' }).click();
+    await expect(badge('Today')).toBeHidden();
+    await page.reload();
+    await expect(today).toHaveValue('');
+    await expect(badge('Today')).toBeHidden();
+  });
+});
