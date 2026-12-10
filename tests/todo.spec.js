@@ -77,3 +77,35 @@ test('filters show stored tasks and the count tracks changes across reload', asy
   await expect(active).toBeFocused();
   await expect(remaining).toHaveText('0 tasks remaining');
 });
+
+test('clear completed preserves active tasks across reload', async ({ page }) => {
+  await page.goto('/');
+  const input = page.getByRole('textbox', { name: 'New task' });
+  const clear = page.getByRole('button', { name: 'Clear completed', exact: true });
+  const completed = page.getByRole('button', { name: 'Completed', exact: true });
+  for (const name of ['Draft notes', 'Send notes']) {
+    await input.fill(name);
+    await input.press('Enter');
+  }
+  await expect(clear).toBeDisabled();
+  await page.getByRole('checkbox', { name: 'Draft notes' }).check();
+  await completed.click();
+  await expect(clear).toBeEnabled();
+  await page.keyboard.press('Tab');
+  await expect(clear).toBeFocused();
+  await page.keyboard.press('Enter');
+
+  await expect(completed).toBeFocused();
+  await expect(completed).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('checkbox')).toHaveCount(0);
+  await expect(page.getByText('No completed tasks.', { exact: true })).toBeVisible();
+  await expect(page.getByText('1 task remaining', { exact: true })).toBeVisible();
+  await expect(clear).toBeDisabled();
+
+  await page.reload();
+  await expect(page.getByRole('checkbox')).toHaveCount(1);
+  const survivor = page.getByRole('checkbox', { name: 'Send notes' });
+  await expect(survivor).toBeVisible();
+  await expect(survivor).not.toBeChecked();
+  await expect(clear).toBeDisabled();
+});

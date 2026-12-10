@@ -6,6 +6,7 @@
   const empty = document.querySelector('#empty');
   const list = document.querySelector('#tasks');
   const remaining = document.querySelector('#remaining');
+  const clearCompleted = document.querySelector('#clear-completed');
   const filters = [...document.querySelectorAll('[data-filter]')];
   let filter = 'all';
   let tasks = [];
@@ -30,6 +31,7 @@
   function render() {
     const visible = tasks.filter(task => filter === 'all' || (filter === 'active' ? !task.done : task.done));
     const count = tasks.filter(task => !task.done).length;
+    clearCompleted.disabled = count === tasks.length;
     remaining.textContent = `${count} ${count === 1 ? 'task' : 'tasks'} remaining`;
     filters.forEach(button => { button.setAttribute('aria-pressed', String(button.dataset.filter === filter)); });
     empty.hidden = visible.length > 0;
@@ -81,6 +83,13 @@
     render();
     input.value = '';
     input.focus();
+  });
+
+  clearCompleted.addEventListener('click', () => {
+    tasks = tasks.filter(task => !task.done);
+    save();
+    render();
+    filters.find(button => button.dataset.filter === filter).focus();
   });
 
   filters.forEach(button => button.addEventListener('click', () => {
