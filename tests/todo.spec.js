@@ -23,3 +23,57 @@ test('keyboard entry, completion, reload, undo and deletion', async ({ page }) =
   await expect(task).not.toBeChecked();
   await expect(page.getByRole('checkbox')).toHaveCount(1);
 });
+
+test('filters show stored tasks and the count tracks changes across reload', async ({ page }) => {
+  await page.goto('/');
+  const input = page.getByRole('textbox', { name: 'New task' });
+  const remaining = page.locator('#remaining');
+  const all = page.getByRole('button', { name: 'All', exact: true });
+  const active = page.getByRole('button', { name: 'Active', exact: true });
+  const completed = page.getByRole('button', { name: 'Completed', exact: true });
+  await expect(remaining).toHaveText('0 tasks remaining');
+  for (const name of ['First task', 'Second task']) {
+    await input.fill(name);
+    await input.press('Enter');
+  }
+  await expect(remaining).toHaveText('2 tasks remaining');
+  await page.getByRole('checkbox', { name: 'First task' }).check();
+  await expect(remaining).toHaveText('1 task remaining');
+
+  await active.focus();
+  await active.press('Enter');
+  await expect(active).toHaveAttribute('aria-pressed', 'true');
+  await expect(all).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('checkbox', { name: 'Second task' })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'First task' })).toHaveCount(0);
+  await page.getByRole('checkbox', { name: 'Second task' }).press('Space');
+  await expect(page.getByRole('checkbox')).toHaveCount(0);
+  await expect(active).toBeFocused();
+  await expect(remaining).toHaveText('0 tasks remaining');
+
+  await completed.click();
+  await expect(completed).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('checkbox')).toHaveCount(2);
+  await page.getByRole('checkbox', { name: 'First task' }).press('Space');
+  await expect(page.getByRole('checkbox', { name: 'First task' })).toHaveCount(0);
+  await expect(page.getByRole('checkbox', { name: 'Second task' })).toBeFocused();
+  await expect(remaining).toHaveText('1 task remaining');
+
+  await page.reload();
+  await expect(all).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('checkbox', { name: 'First task' })).not.toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Second task' })).toBeChecked();
+  await expect(remaining).toHaveText('1 task remaining');
+  await completed.click();
+  await expect(page.getByRole('checkbox', { name: 'First task' })).toHaveCount(0);
+  await expect(page.getByRole('checkbox', { name: 'Second task' })).toBeVisible();
+  await page.getByRole('button', { name: 'Delete Second task' }).click();
+  await expect(completed).toBeFocused();
+  await expect(page.getByRole('checkbox')).toHaveCount(0);
+  await expect(remaining).toHaveText('1 task remaining');
+  await active.click();
+  await expect(page.getByRole('checkbox', { name: 'First task' })).toBeVisible();
+  await page.getByRole('button', { name: 'Delete First task' }).click();
+  await expect(active).toBeFocused();
+  await expect(remaining).toHaveText('0 tasks remaining');
+});

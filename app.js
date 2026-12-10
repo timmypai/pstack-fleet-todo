@@ -5,6 +5,9 @@
   const feedback = document.querySelector('#feedback');
   const empty = document.querySelector('#empty');
   const list = document.querySelector('#tasks');
+  const remaining = document.querySelector('#remaining');
+  const filters = [...document.querySelectorAll('[data-filter]')];
+  let filter = 'all';
   let tasks = [];
 
   try {
@@ -25,8 +28,13 @@
   }
 
   function render() {
-    empty.hidden = tasks.length > 0;
-    list.replaceChildren(...tasks.map(task => {
+    const visible = tasks.filter(task => filter === 'all' || (filter === 'active' ? !task.done : task.done));
+    const count = tasks.filter(task => !task.done).length;
+    remaining.textContent = `${count} ${count === 1 ? 'task' : 'tasks'} remaining`;
+    filters.forEach(button => { button.setAttribute('aria-pressed', String(button.dataset.filter === filter)); });
+    empty.hidden = visible.length > 0;
+    empty.textContent = tasks.length ? `No ${filter} tasks.` : 'No tasks yet.';
+    list.replaceChildren(...visible.map(task => {
       const row = document.createElement('li');
       const label = document.createElement('label');
       const checkbox = document.createElement('input');
@@ -35,8 +43,11 @@
       checkbox.type = 'checkbox';
       checkbox.checked = task.done;
       checkbox.addEventListener('change', () => {
+        const position = visible.indexOf(task);
         task.done = checkbox.checked;
         save();
+        render();
+        (list.children[Math.min(position, list.children.length - 1)]?.querySelector('input') ?? filters.find(button => button.dataset.filter === filter)).focus();
       });
       text.textContent = task.text;
       label.append(checkbox, text);
@@ -45,11 +56,11 @@
       remove.textContent = 'Delete';
       remove.setAttribute('aria-label', `Delete ${task.text}`);
       remove.addEventListener('click', () => {
-        const index = tasks.indexOf(task);
-        tasks.splice(index, 1);
+        const position = visible.indexOf(task);
+        tasks.splice(tasks.indexOf(task), 1);
         save();
         render();
-        (list.children[Math.min(index, tasks.length - 1)]?.querySelector('button') ?? input).focus();
+        (list.children[Math.min(position, list.children.length - 1)]?.querySelector('button') ?? filters.find(button => button.dataset.filter === filter)).focus();
       });
       row.append(label, remove);
       return row;
@@ -71,6 +82,12 @@
     input.value = '';
     input.focus();
   });
+
+  filters.forEach(button => button.addEventListener('click', () => {
+    filter = button.dataset.filter;
+    render();
+    button.focus();
+  }));
 
   render();
 })();
