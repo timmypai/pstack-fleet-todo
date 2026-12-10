@@ -58,7 +58,7 @@
       visible.sort((a, b) => {
         if (!a.dueDate) return b.dueDate ? 1 : 0;
         if (!b.dueDate) return -1;
-        return a.dueDate.localeCompare(b.dueDate) || a.text.localeCompare(b.text);
+        return a.dueDate.localeCompare(b.dueDate);
       });
     }
     let dateToFocus;
