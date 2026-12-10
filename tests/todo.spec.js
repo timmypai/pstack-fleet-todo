@@ -135,6 +135,72 @@ test('a legacy task can set, edit and clear its due date across reloads', async 
   expect(await saved()).toEqual([legacy]);
 });
 
+async function expectTaskOrder(page, names) {
+  const tasks = page.getByRole('checkbox');
+  await expect(tasks).toHaveCount(names.length);
+  for (const [index, name] of names.entries()) {
+    await expect(tasks.nth(index)).toHaveAccessibleName(name);
+  }
+}
+
+test('due date order is a keyboard-selectable Active view, not saved task order', async ({ page }) => {
+  await loadLedger(page, [
+    { text: 'Undated', done: false },
+    { text: 'Closed later', done: true, dueDate: '2027-03-01' },
+    { text: 'Tie one', done: false, dueDate: '2027-02-01' },
+    { text: 'Tie two', done: false, dueDate: '2027-02-01' },
+    { text: 'Early', done: false, dueDate: '2027-01-01' },
+    { text: 'Closed earlier', done: true, dueDate: '2027-01-01' }
+  ]);
+  const sort = page.getByRole('combobox', { name: 'Sort active tasks' });
+  const filter = name => page.getByRole('button', { name, exact: true });
+  const original = ['Undated', 'Tie one', 'Tie two', 'Early'];
+  const all = ['Undated', 'Closed later', 'Tie one', 'Tie two', 'Early', 'Closed earlier'];
+  await expect(sort).toBeHidden();
+  await filter('Active').click();
+  await expectTaskOrder(page, original);
+  await sort.press('ArrowDown');
+  await expectTaskOrder(page, ['Early', 'Tie one', 'Tie two', 'Undated']);
+  await sort.press('ArrowUp');
+  await expectTaskOrder(page, original);
+  await sort.press('ArrowDown');
+  await filter('Completed').click();
+  await expect(sort).toBeHidden();
+  await expectTaskOrder(page, ['Closed later', 'Closed earlier']);
+  await filter('All').click();
+  await expect(sort).toBeHidden();
+  await expectTaskOrder(page, all);
+  await filter('Active').click();
+  await sort.selectOption({ label: 'Due date' });
+  await page.reload();
+  await expectTaskOrder(page, all);
+  await filter('Active').click();
+  await expectTaskOrder(page, original);
+});
+
+test('changing a date moves its task and keeps keyboard focus with it', async ({ page }) => {
+  await loadLedger(page, [
+    { text: 'Later', done: false, dueDate: '2027-03-01' },
+    { text: 'Moving', done: false },
+    { text: 'Earlier', done: false, dueDate: '2027-01-01' }
+  ]);
+  await page.getByRole('button', { name: 'Active', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Sort active tasks' }).selectOption({ label: 'Due date' });
+  const date = page.getByLabel('Due date for Moving', { exact: true });
+  await date.fill('2027-02-01');
+  await expectTaskOrder(page, ['Earlier', 'Moving', 'Later']);
+  await expect(date).toBeFocused();
+  await date.fill('2026-12-01');
+  await expectTaskOrder(page, ['Moving', 'Earlier', 'Later']);
+  await expect(date).toBeFocused();
+  await page.getByRole('button', { name: 'Clear date for Moving' }).press('Enter');
+  await expectTaskOrder(page, ['Earlier', 'Later', 'Moving']);
+  await expect(date).toBeFocused();
+  await page.reload();
+  await expectTaskOrder(page, ['Later', 'Moving', 'Earlier']);
+  await expect(date).toHaveValue('');
+});
+
 test.describe('local due dates', () => {
   test.use({ timezoneId: 'America/Los_Angeles' });
 
