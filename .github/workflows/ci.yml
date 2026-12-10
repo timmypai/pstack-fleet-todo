@@ -19,3 +19,23 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm test
+  staging-package:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: browser-test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Package the verified commit
+        run: |
+          mkdir release
+          install -m 0644 index.html app.js release/
+          printf '%s\n' "$GITHUB_SHA" > release/version.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: todo-staging-${{ github.sha }}
+          path: release/
+          if-no-files-found: error
+          retention-days: 7

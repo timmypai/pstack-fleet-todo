@@ -18,6 +18,7 @@
     input[type=text] { flex: 1 1 12rem; min-width: 0; border: 1px solid #54645f; background: #fffcf3; padding: .55rem .7rem; }
     button { cursor: pointer; padding: .4rem .85rem; background: #184e42; color: #fff; border: 1px solid #184e42; }
     button:hover { background: #123d34; }
+    button:disabled { opacity: .6; cursor: default; }
     :focus-visible { outline: 3px solid #8e3c21; outline-offset: 3px; }
     ul { margin: 0; list-style: none; padding: 0; }
     li { border-bottom: 1px solid #8a9b8e; display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .4rem 0; }
@@ -54,6 +55,7 @@
         <button type="button" data-filter="active" aria-pressed="false">Active</button>
         <button type="button" data-filter="completed" aria-pressed="false">Completed</button>
       </div>
+      <button type="button" id="clear-completed" disabled>Clear completed</button>
       <p id="empty">No tasks yet.</p>
       <ul id="tasks"></ul>
     </section>
