@@ -9,6 +9,9 @@
   const clearCompleted = document.querySelector('#clear-completed');
   const filters = [...document.querySelectorAll('[data-filter]')];
   let filter = 'all';
+  const sortLabel = document.querySelector('#active-sort-label');
+  const sort = document.querySelector('#active-sort');
+  sort.value = 'original';
   let tasks = [];
 
   try {
@@ -47,8 +50,18 @@
     }, midnight - now);
   }
 
-  function render() {
+  function render(focusDateFor) {
     const visible = tasks.filter(task => filter === 'all' || (filter === 'active' ? !task.done : task.done));
+    sortLabel.hidden = filter !== 'active';
+    const sortByDate = filter === 'active' && sort.value === 'date';
+    if (sortByDate) {
+      visible.sort((a, b) => {
+        if (!a.dueDate) return b.dueDate ? 1 : 0;
+        if (!b.dueDate) return -1;
+        return a.dueDate.localeCompare(b.dueDate);
+      });
+    }
+    let dateToFocus;
     const count = tasks.filter(task => !task.done).length;
     clearCompleted.disabled = count === tasks.length;
     remaining.textContent = `${count} ${count === 1 ? 'task' : 'tasks'} remaining`;
@@ -88,6 +101,7 @@
       date.type = 'date';
       date.max = '9999-12-31';
       date.value = task.dueDate ?? '';
+      if (task === focusDateFor) dateToFocus = date;
       date.disabled = task.done;
       date.setAttribute('aria-label', `Due date for ${task.text}`);
       dateLabel.append('Due date', date);
@@ -103,7 +117,8 @@
         else delete task.dueDate;
         clearDate.hidden = !date.value;
         save();
-        refreshOverdue();
+        if (sortByDate) render(task);
+        else refreshOverdue();
       }
       date.addEventListener('change', saveDate);
       clearDate.addEventListener('click', () => {
@@ -118,6 +133,7 @@
       return row;
     }));
     refreshOverdue();
+    dateToFocus?.focus();
   }
 
   form.addEventListener('submit', event => {
@@ -149,6 +165,7 @@
     button.focus();
   }));
 
+  sort.addEventListener('change', () => render());
   render();
   scheduleMidnight();
 })();
