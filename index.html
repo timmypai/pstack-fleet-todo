@@ -27,6 +27,8 @@
     .remove { color: #722e19; background: transparent; border-color: transparent; }
     .remove:hover { background: #ede4d4; }
     #feedback { min-height: 1.5em; color: #722e19; }
+    .filters { display: flex; gap: .5rem; flex-wrap: wrap; margin: .75rem 0; }
+    .filters button[aria-pressed="true"] { background: #fffcf3; color: #184e42; }
   </style>
   <script src="app.js" defer></script>
 </head>
@@ -46,6 +48,12 @@
     </form>
     <section aria-labelledby="tasks-heading">
       <h2 id="tasks-heading">Tasks</h2>
+      <p id="remaining" aria-live="polite"></p>
+      <div class="filters" role="group" aria-label="Filter tasks">
+        <button type="button" data-filter="all" aria-pressed="true">All</button>
+        <button type="button" data-filter="active" aria-pressed="false">Active</button>
+        <button type="button" data-filter="completed" aria-pressed="false">Completed</button>
+      </div>
       <p id="empty">No tasks yet.</p>
       <ul id="tasks"></ul>
     </section>
