@@ -147,20 +147,20 @@ test('due date order is a keyboard-selectable Active view, not saved task order'
   await loadLedger(page, [
     { text: 'Undated', done: false },
     { text: 'Closed later', done: true, dueDate: '2027-03-01' },
-    { text: 'Tie one', done: false, dueDate: '2027-02-01' },
-    { text: 'Tie two', done: false, dueDate: '2027-02-01' },
+    { text: 'Zulu tie', done: false, dueDate: '2027-02-01' },
+    { text: 'Alpha tie', done: false, dueDate: '2027-02-01' },
     { text: 'Early', done: false, dueDate: '2027-01-01' },
     { text: 'Closed earlier', done: true, dueDate: '2027-01-01' }
   ]);
   const sort = page.getByRole('combobox', { name: 'Sort active tasks' });
   const filter = name => page.getByRole('button', { name, exact: true });
-  const original = ['Undated', 'Tie one', 'Tie two', 'Early'];
-  const all = ['Undated', 'Closed later', 'Tie one', 'Tie two', 'Early', 'Closed earlier'];
+  const original = ['Undated', 'Zulu tie', 'Alpha tie', 'Early'];
+  const all = ['Undated', 'Closed later', 'Zulu tie', 'Alpha tie', 'Early', 'Closed earlier'];
   await expect(sort).toBeHidden();
   await filter('Active').click();
   await expectTaskOrder(page, original);
   await sort.press('ArrowDown');
-  await expectTaskOrder(page, ['Early', 'Tie one', 'Tie two', 'Undated']);
+  await expectTaskOrder(page, ['Early', 'Zulu tie', 'Alpha tie', 'Undated']);
   await sort.press('ArrowUp');
   await expectTaskOrder(page, original);
   await sort.press('ArrowDown');
