@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Task Ledger</title>
+  <style>
+    :root { color-scheme: light; font: 100%/1.5 Georgia, serif; color: #233331; background: #f5f2e7; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 46rem; margin: 0 auto; padding: clamp(1rem, 5vw, 3.5rem); }
+    header { border-block: 2px solid #233331; padding: 1rem 0; margin-bottom: 1.5rem; }
+    h1 { font-size: clamp(2rem, 7vw, 3.25rem); line-height: 1; margin: 0 0 .45rem; }
+    h2 { margin: 1.5rem 0 .35rem; }
+    p { margin: .35rem 0; }
+    .field { display: flex; gap: .5rem; flex-wrap: wrap; }
+    input, button { min-height: 44px; font: inherit; }
+    input[type=text] { flex: 1 1 12rem; min-width: 0; border: 1px solid #54645f; background: #fffcf3; padding: .55rem .7rem; }
+    button { cursor: pointer; padding: .4rem .85rem; background: #184e42; color: #fff; border: 1px solid #184e42; }
+    button:hover { background: #123d34; }
+    :focus-visible { outline: 3px solid #8e3c21; outline-offset: 3px; }
+    ul { margin: 0; list-style: none; padding: 0; }
+    li { border-bottom: 1px solid #8a9b8e; display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .4rem 0; }
+    li label { display: flex; min-width: 0; align-items: center; gap: .65rem; min-height: 44px; overflow-wrap: anywhere; }
+    li input { width: 1.125rem; margin: 0 .3rem; flex-shrink: 0; accent-color: #184e42; }
+    li input:checked + span { text-decoration: line-through; }
+    .remove { color: #722e19; background: transparent; border-color: transparent; }
+    .remove:hover { background: #ede4d4; }
+    #feedback { min-height: 1.5em; color: #722e19; }
+  </style>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Task Ledger</h1>
+      <p>A to-do list saved in this browser.</p>
+    </header>
+    <form id="task-form">
+      <label for="task-text">New task</label>
+      <div class="field">
+        <input id="task-text" name="task" type="text" maxlength="200" autocomplete="off" aria-describedby="feedback">
+        <button type="submit">Add task</button>
+      </div>
+      <p id="feedback" role="status"></p>
+    </form>
+    <section aria-labelledby="tasks-heading">
+      <h2 id="tasks-heading">Tasks</h2>
+      <p id="empty">No tasks yet.</p>
+      <ul id="tasks"></ul>
+    </section>
+  </main>
+</body>
+</html>
