@@ -6,4 +6,10 @@ Static, browser-local to-do list used to validate a Pstack Fleet delivery. Serve
 
 Run `npm ci`, `npx playwright install chromium`, then `npm test`. On Linux hosts missing browser libraries, use `npx playwright install --with-deps chromium` where permitted. The test starts its own loopback server. GitHub Actions runs the same browser test on pull requests.
 
-The baseline covers adding, completing, undoing, deleting, keyboard operation, rejecting blank input, and persistence after refresh. Filtering and the remaining-task count are deliberately left to the feature PR.
+The Playwright tests in `tests/todo.spec.js` check the following behavior:
+
+- You can add and complete tasks with the keyboard, reopen tasks, and delete them. Blank input triggers an error. Task changes persist after reload.
+- **All**, **Active**, and **Completed** filter the list. The remaining count includes all active tasks, even in the **Completed** view. Reloading restores **All**.
+- **Clear completed** removes completed tasks and keeps active tasks after reload. The button is disabled when no tasks are complete.
+- You can set, edit, and clear a due date on an existing active task. Each change persists after reload.
+- Only active tasks due before today show **Overdue**. The label updates at local midnight without moving focus. Completing an overdue task hides the label but keeps the date. Reopening the task restores the label. Clearing the date removes it.
