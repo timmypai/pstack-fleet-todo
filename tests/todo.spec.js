@@ -110,6 +110,25 @@ test('clear completed preserves active tasks across reload', async ({ page }) =>
   await expect(clear).toBeDisabled();
 });
 
+test('new tasks survive reload after saved tasks could not be read', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => localStorage.setItem('task-ledger.v1', '{'));
+  await page.reload();
+  const status = page.getByRole('status');
+  await expect(status).toHaveText('Saved tasks could not be read.');
+  await expect(status).toBeVisible();
+
+  const input = page.getByRole('textbox', { name: 'New task' });
+  await input.fill('Book tickets');
+  await input.press('Enter');
+  const task = page.getByRole('checkbox', { name: 'Book tickets' });
+  await expect(task).toBeVisible();
+
+  await page.reload();
+  await expect(task).toBeVisible();
+  await expect(status).toHaveText('');
+});
+
 async function loadLedger(page, tasks) {
   await page.goto('/');
   await page.evaluate(tasks => localStorage.setItem('task-ledger.v1', JSON.stringify(tasks)), tasks);
